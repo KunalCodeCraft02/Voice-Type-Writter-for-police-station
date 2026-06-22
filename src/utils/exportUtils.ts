@@ -7,10 +7,14 @@ interface PdfOptions {
   includeDateTime?: boolean;
 }
 
-export function exportToPdf(
+function hasDevanagari(text: string): boolean {
+  return /[\u0900-\u097F]/.test(text);
+}
+
+export async function exportToPdf(
   content: string,
   options: PdfOptions = {}
-): void {
+): Promise<void> {
   const {
     title = 'Document',
     includePageNumbers = true,
@@ -26,67 +30,71 @@ export function exportToPdf(
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 20;
-  const lineHeight = 7;
-  const fontSize = 11;
 
-  // Set font
-  doc.setFont('times', 'normal');
-  doc.setFontSize(fontSize);
+  const useDevanagari = hasDevanagari(content);
+  const fontFamily = useDevanagari ? 'Mukta, Times New Roman, serif' : 'Times New Roman, Times, serif';
 
-  // Split text into lines that fit the page
-  const maxLineWidth = pageWidth - margin * 2;
-  const lines = doc.splitTextToSize(content, maxLineWidth);
+  const paragraphs = content.split('\n');
+  const htmlContent = paragraphs
+    .map((p) => {
+      const escaped = p
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return `<p style="margin:0 0 6pt 0; font-family:${fontFamily}; font-size:12pt; line-height:1.5;">${escaped || '&nbsp;'}</p>`;
+    })
+    .join('');
 
-  let yPosition = margin;
-  let pageNumber = 1;
-  const totalLines = lines.length;
-  let lineIndex = 0;
+  const footerText = [
+    includePageNumbers ? 'Page 1' : '',
+    includeDateTime ? getFormattedDateTime() : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
 
-  while (lineIndex < totalLines) {
-    // Add new page if needed (except for first page)
-    if (yPosition > pageHeight - margin - 20) {
+  const wrapperHtml = `
+    <div style="font-family:${fontFamily}; font-size:12pt; line-height:1.5; color:#111d35; padding:0; margin:0;">
+      ${htmlContent}
+      ${footerText ? `<div style="margin-top:20pt; text-align:center; font-size:9pt; color:#666; border-top:1px solid #ccc; padding-top:8pt;">${footerText}</div>` : ''}
+    </div>
+  `;
+
+  const container = document.createElement('div');
+  container.style.position = 'absolute';
+  container.style.left = '-9999px';
+  container.style.top = '0';
+  container.style.width = `${pageWidth - margin * 2}mm`;
+  container.innerHTML = wrapperHtml;
+  document.body.appendChild(container);
+
+  try {
+    const html2canvas = (await import('html2canvas')).default;
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    let heightLeft = imgHeight;
+    let position = margin;
+
+    doc.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight - margin * 2;
+
+    while (heightLeft > 0) {
+      position = -(pageHeight - margin * 2) + margin;
       doc.addPage();
-      yPosition = margin;
-      pageNumber++;
+      doc.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight - margin * 2;
     }
-
-    // Calculate how many lines fit on this page
-    const linesOnPage = Math.floor((pageHeight - margin * 2 - 20) / lineHeight);
-    const linesToEnd = totalLines - lineIndex;
-    const linesToAdd = Math.min(linesOnPage, linesToEnd);
-
-    // Add lines to page
-    const pageLines = lines.slice(lineIndex, lineIndex + linesToAdd);
-    doc.text(pageLines, margin, yPosition);
-
-    yPosition += linesToAdd * lineHeight;
-    lineIndex += linesToAdd;
-
-    // Add footer with page number and date/time
-    if (includePageNumbers || includeDateTime) {
-      const footerY = pageHeight - 10;
-      doc.setFontSize(9);
-
-      if (includePageNumbers && includeDateTime) {
-        doc.text(
-          `Page ${pageNumber} | ${getFormattedDateTime()}`,
-          pageWidth / 2,
-          footerY,
-          { align: 'center' }
-        );
-      } else if (includePageNumbers) {
-        doc.text(`Page ${pageNumber}`, pageWidth / 2, footerY, {
-          align: 'center',
-        });
-      } else if (includeDateTime) {
-        doc.text(getFormattedDateTime(), pageWidth / 2, footerY, {
-          align: 'center',
-        });
-      }
-    }
+  } finally {
+    document.body.removeChild(container);
   }
 
-  // Save the PDF
   const fileName = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${getFormattedDate().replace(/ /g, '_')}.pdf`;
   doc.save(fileName);
 }
@@ -104,7 +112,11 @@ export function exportToTxt(content: string, title: string = 'Document'): void {
 }
 
 export function exportToDocx(content: string, title: string = 'Document'): void {
-  // Simple DOCX export using HTML-based approach
+  const useDevanagari = hasDevanagari(content);
+  const fontFamily = useDevanagari
+    ? "'Mukta', 'Mangal', 'Noto Sans Devanagari', serif"
+    : "'Times New Roman', Times, serif";
+
   const docxContent = `
 <!DOCTYPE html>
 <html>
@@ -112,7 +124,7 @@ export function exportToDocx(content: string, title: string = 'Document'): void 
   <meta charset="UTF-8">
   <style>
     body {
-      font-family: 'Times New Roman', Times, serif;
+      font-family: ${fontFamily};
       font-size: 12pt;
       line-height: 1.5;
       margin: 40px;
@@ -143,6 +155,11 @@ export function exportToDocx(content: string, title: string = 'Document'): void 
 }
 
 export function printDocument(content: string, title: string = 'Document'): void {
+  const useDevanagari = hasDevanagari(content);
+  const fontFamily = useDevanagari
+    ? "'Mukta', 'Mangal', 'Noto Sans Devanagari', 'Times New Roman', serif"
+    : "'Times New Roman', Times, serif";
+
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
     alert('Please allow popups to print the document');
@@ -154,13 +171,16 @@ export function printDocument(content: string, title: string = 'Document'): void
     <html>
     <head>
       <title>${title}</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;700&display=swap" rel="stylesheet" />
       <style>
         @page {
           size: A4 portrait;
           margin: 20mm;
         }
         body {
-          font-family: 'Times New Roman', Times, serif;
+          font-family: ${fontFamily};
           font-size: 12pt;
           line-height: 1.5;
           margin: 0;

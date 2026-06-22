@@ -95,6 +95,10 @@
   transition-duration: 150ms;
 }
 
+textarea, .editor-content {
+  font-family: 'Mukta', 'Times New Roman', Times, serif;
+}
+
 @media print {
   body {
     print-color-adjust: exact;

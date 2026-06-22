@@ -213,17 +213,21 @@ function App() {
     setReplaceTerm('');
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (!editorState.content.trim()) {
       toast.error('Document is empty');
       return;
     }
-    exportToPdf(editorState.content, {
-      title: 'Police_Document',
-      includePageNumbers: true,
-      includeDateTime: true,
-    });
-    toast.success('PDF exported successfully');
+    try {
+      await exportToPdf(editorState.content, {
+        title: 'Police_Document',
+        includePageNumbers: true,
+        includeDateTime: true,
+      });
+      toast.success('PDF exported successfully');
+    } catch {
+      toast.error('Failed to export PDF');
+    }
   };
 
   const handleExportTxt = () => {
@@ -668,7 +672,7 @@ function App() {
                   'border border-[#c0d4e8]'
                 )}
                 style={{
-                  fontFamily: "'Times New Roman', Times, serif",
+                  fontFamily: "'Mukta', 'Times New Roman', Times, serif",
                   fontSize: 'clamp(10pt, 2.5vw, 12pt)',
                   lineHeight: '1.5',
                   maxWidth: 'min(794px, 100%)',
