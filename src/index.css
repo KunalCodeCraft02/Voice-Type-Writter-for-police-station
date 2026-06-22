@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --navy-900: #0a1628;
+  --navy-800: #111d35;
+  --navy-700: #1a2d4d;
+  --navy-600: #1e3a5f;
+  --navy-500: #2a4a72;
+  --navy-400: #3d6090;
+  --navy-300: #5a80b0;
+  --navy-200: #8aa8cc;
+  --navy-100: #c0d4e8;
+  --navy-50: #e8f0f8;
+
+  --brass-600: #8a7330;
+  --brass-500: #a68b3a;
+  --brass-400: #c5a550;
+  --brass-300: #d4ba6a;
+  --brass-200: #e8d49a;
+  --brass-100: #f5ecd0;
+
+  --gov-green: #1a6b3c;
+  --gov-red: #b91c1c;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--navy-50);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--navy-200);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--navy-300);
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: var(--navy-900);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: var(--navy-600);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: var(--navy-500);
+}
+
+[contenteditable]:empty:before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  font-style: italic;
+  pointer-events: none;
+}
+
+.a4-paper {
+  width: 794px;
+  min-height: 1123px;
+  padding: 40px;
+  background: white;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+.recording-ring {
+  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes mic-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.4); }
+  50% { box-shadow: 0 0 20px 8px rgba(185, 28, 28, 0.2); }
+}
+
+.mic-recording {
+  animation: mic-glow 1.5s ease-in-out infinite;
+}
+
+* {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+@media print {
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
