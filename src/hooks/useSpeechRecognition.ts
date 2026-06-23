@@ -33,6 +33,7 @@ export function useSpeechRecognition({
 
   const recognitionRef = useRef<any>(null);
   const transcriptRef = useRef('');
+  const lastProcessedIndexRef = useRef(0);
 
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -44,6 +45,7 @@ export function useSpeechRecognition({
       recognition.lang = language;
 
       recognition.onstart = () => {
+        lastProcessedIndexRef.current = 0;
         setState((prev) => ({ ...prev, isRecording: true, isPaused: false, error: null }));
       };
 
@@ -69,10 +71,12 @@ export function useSpeechRecognition({
         let interimTranscript = '';
         let finalTranscript = '';
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        const startIdx = lastProcessedIndexRef.current;
+        for (let i = startIdx; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
             finalTranscript += transcript;
+            lastProcessedIndexRef.current = i + 1;
           } else {
             interimTranscript += transcript;
           }
@@ -117,6 +121,7 @@ export function useSpeechRecognition({
   const startRecording = useCallback(() => {
     if (recognitionRef.current && !state.isRecording) {
       transcriptRef.current = '';
+      lastProcessedIndexRef.current = 0;
       setState((prev) => ({ ...prev, transcript: '', error: null }));
       recognitionRef.current.start();
     }
